@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Authenticated user's miakito workspace preferences and quota limits (no PII stored).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "maxAgents": {
+          "type": "integer"
+        },
+        "promoDismissed": {
+          "type": "boolean"
+        },
+        "seededStarterAgents": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "maxAgents",
+        "promoDismissed",
+        "seededStarterAgents",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Agent": {
+      "title": "Agent",
+      "description": "An AI agent created or managed by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "channel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Online", "Paused"]
+        },
+        "interactions": {
+          "type": "integer"
+        },
+        "interactionsDelta": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "productivityTime": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "productivitySavings": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "responseTime": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "responseDelta": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "activeUsersCount": {
+          "type": "integer"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "tone": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "channel",
+        "avatarId",
+        "status",
+        "interactions",
+        "interactionsDelta",
+        "productivityTime",
+        "productivitySavings",
+        "responseTime",
+        "responseDelta",
+        "activeUsersCount",
+        "instructions",
+        "tone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentActivity": {
+      "title": "AgentActivity",
+      "description": "A user interaction log and transcript belonging to an AI agent.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "avatarVariant": {
+          "type": "string",
+          "enum": ["outline", "aliah", "demi", "lana", "koray", "drew"]
+        },
+        "dotColor": {
+          "type": "string",
+          "enum": ["red", "green", "none"]
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "transcript": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "agentId",
+        "name",
+        "detail",
+        "avatarVariant",
+        "dotColor",
+        "timestamp",
+        "transcript",
+        "createdAt"
+      ]
+    },
+    "AgentReport": {
+      "title": "AgentReport",
+      "description": "AI diagnostic report and recommended instruction rule for an agent.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["warning", "positive"]
+        },
+        "previewText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "fullTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "diagnosis": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "impactMetric": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "recommendedInstruction": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "applied": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "agentId",
+        "page",
+        "tone",
+        "previewText",
+        "ctaLabel",
+        "fullTitle",
+        "diagnosis",
+        "impactMetric",
+        "recommendedInstruction",
+        "applied",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserWorkspace"
+      },
+      "description": "User workspace quota and banner preferences keyed by Firebase Auth UID."
+    },
+    "/agents/{agentId}": {
+      "schema": {
+        "$ref": "#/entities/Agent"
+      },
+      "description": "User-owned AI agents with instructions, tone sliders, and metrics."
+    },
+    "/agents/{agentId}/activities/{activityId}": {
+      "schema": {
+        "$ref": "#/entities/AgentActivity"
+      },
+      "description": "Recent user activity and conversation transcripts for an agent."
+    },
+    "/agents/{agentId}/reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/AgentReport"
+      },
+      "description": "AI diagnostic reports and rule recommendations for an agent."
+    }
+  }
+}

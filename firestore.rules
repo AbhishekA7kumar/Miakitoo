@@ -1,0 +1,216 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Validation Helpers
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'maxAgents', 'promoDismissed', 'seededStarterAgents', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'maxAgents', 'promoDismissed', 'seededStarterAgents', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.maxAgents is int && data.maxAgents >= 1 && data.maxAgents <= 100
+        && data.promoDismissed is bool
+        && data.seededStarterAgents is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidToneMap(tone) {
+      return tone is map
+        && tone.keys().hasAll(['patientToDirect', 'logicalToExpressive', 'boldToPredictable', 'creativeToMethodical'])
+        && tone.keys().hasOnly(['patientToDirect', 'logicalToExpressive', 'boldToPredictable', 'creativeToMethodical'])
+        && tone.patientToDirect is number && tone.patientToDirect >= 0 && tone.patientToDirect <= 100
+        && tone.logicalToExpressive is number && tone.logicalToExpressive >= 0 && tone.logicalToExpressive <= 100
+        && tone.boldToPredictable is number && tone.boldToPredictable >= 0 && tone.boldToPredictable <= 100
+        && tone.creativeToMethodical is number && tone.creativeToMethodical >= 0 && tone.creativeToMethodical <= 100;
+    }
+
+    function isValidAgent(data, agentId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'channel', 'avatarId', 'status',
+          'interactions', 'interactionsDelta', 'productivityTime', 'productivitySavings',
+          'responseTime', 'responseDelta', 'activeUsersCount', 'instructions', 'tone',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'channel', 'avatarId', 'status',
+          'interactions', 'interactionsDelta', 'productivityTime', 'productivitySavings',
+          'responseTime', 'responseDelta', 'activeUsersCount', 'instructions', 'tone',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == agentId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.channel is string && data.channel.size() >= 1 && data.channel.size() <= 40
+        && data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40
+        && data.status in ['Online', 'Paused']
+        && data.interactions is int && data.interactions >= 0
+        && data.interactionsDelta is string && data.interactionsDelta.size() <= 24
+        && data.productivityTime is string && data.productivityTime.size() <= 24
+        && data.productivitySavings is string && data.productivitySavings.size() <= 24
+        && data.responseTime is string && data.responseTime.size() <= 24
+        && data.responseDelta is string && data.responseDelta.size() <= 24
+        && data.activeUsersCount is int && data.activeUsersCount >= 0
+        && data.instructions is string && data.instructions.size() <= 4000
+        && isValidToneMap(data.tone)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTranscriptList(listData) {
+      return listData is list
+        && listData.size() <= 50
+        && (listData.size() == 0 || (listData[0] is map && listData[0].keys().hasOnly(['sender', 'text', 'time'])));
+    }
+
+    function isValidAgentActivity(data, agentId, activityId) {
+      return data.keys().hasAll(['id', 'ownerId', 'agentId', 'name', 'detail', 'avatarVariant', 'dotColor', 'timestamp', 'transcript', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'agentId', 'name', 'detail', 'avatarVariant', 'dotColor', 'timestamp', 'transcript', 'createdAt'])
+        && data.id == activityId
+        && data.agentId == agentId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 160
+        && data.avatarVariant in ['outline', 'aliah', 'demi', 'lana', 'koray', 'drew']
+        && data.dotColor in ['red', 'green', 'none']
+        && data.timestamp is string && data.timestamp.size() <= 40
+        && isValidTranscriptList(data.transcript)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAgentReport(data, agentId, reportId) {
+      return data.keys().hasAll(['id', 'ownerId', 'agentId', 'page', 'tone', 'previewText', 'ctaLabel', 'fullTitle', 'diagnosis', 'impactMetric', 'recommendedInstruction', 'applied', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'agentId', 'page', 'tone', 'previewText', 'ctaLabel', 'fullTitle', 'diagnosis', 'impactMetric', 'recommendedInstruction', 'applied', 'createdAt'])
+        && data.id == reportId
+        && data.agentId == agentId
+        && data.ownerId == request.auth.uid
+        && data.page is int && data.page >= 0 && data.page <= 20
+        && data.tone in ['warning', 'positive']
+        && data.previewText is string && data.previewText.size() <= 300
+        && data.ctaLabel is string && data.ctaLabel.size() <= 40
+        && data.fullTitle is string && data.fullTitle.size() <= 160
+        && data.diagnosis is string && data.diagnosis.size() <= 1000
+        && data.impactMetric is string && data.impactMetric.size() <= 100
+        && data.recommendedInstruction is string && data.recommendedInstruction.size() <= 400
+        && data.applied is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isAgentOwner(agentId) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/agents/$(agentId))
+        && get(/databases/$(database)/documents/agents/$(agentId)).data.ownerId == request.auth.uid;
+    }
+
+    // User Workspace collection
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'maxAgents', 'promoDismissed', 'seededStarterAgents', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Top-level Agents collection
+    match /agents/{agentId} {
+      allow get: if isValidId(agentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(agentId)
+        && isSignedIn()
+        && isValidAgent(incoming(), agentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(agentId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid
+        && isValidAgent(incoming(), agentId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['instructions', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['tone', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['interactions', 'activeUsersCount', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'channel', 'updatedAt'])
+        );
+      allow delete: if isValidId(agentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+
+      // Subcollection: Recent Activities
+      match /activities/{activityId} {
+        allow get: if isValidId(agentId) && isValidId(activityId) && isSignedIn() && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(agentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(agentId)
+          && isValidId(activityId)
+          && isSignedIn()
+          && isValidAgentActivity(incoming(), agentId, activityId)
+          && incoming().createdAt == request.time
+          && isAgentOwner(agentId);
+        allow update: if false;
+        allow delete: if isValidId(agentId) && isValidId(activityId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      }
+
+      // Subcollection: AI Reports
+      match /reports/{reportId} {
+        allow get: if isValidId(agentId) && isValidId(reportId) && isSignedIn() && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(agentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(agentId)
+          && isValidId(reportId)
+          && isSignedIn()
+          && isValidAgentReport(incoming(), agentId, reportId)
+          && incoming().createdAt == request.time
+          && isAgentOwner(agentId);
+        allow update: if isValidId(agentId)
+          && isValidId(reportId)
+          && isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && isValidAgentReport(incoming(), agentId, reportId)
+          && incoming().id == existing().id
+          && incoming().agentId == existing().agentId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['applied'])
+          && isAgentOwner(agentId);
+        allow delete: if isValidId(agentId) && isValidId(reportId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

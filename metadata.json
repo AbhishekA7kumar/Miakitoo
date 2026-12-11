@@ -1,0 +1,6 @@
+{
+  "name": "miakito",
+  "description": "AI agent operations workspace for managing Telegram, WhatsApp, Copywriting, and SEO agents, diagnostics, instructions, and tone of voice.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
